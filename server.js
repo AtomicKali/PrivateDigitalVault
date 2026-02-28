@@ -46,18 +46,19 @@ app.use(passport.initialize());
 app.use(passport.session());
 
 // ── PASSPORT ──────────────────────────────────────────────────────────────
-passport.use(new GoogleStrategy({
-  clientID: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET,
-  callbackURL: `${BASE_URL}/auth/google/callback`
-}, (at, rt, profile, done) => {
-  const email = profile.emails[0].value.toLowerCase();
-  const user = { id: profile.id, email, name: profile.displayName, avatar: profile.photos[0]?.value || '' };
-  // Track user
-  const now = new Date().toISOString();
-  const existing = db.get(`users.${email}`).value();
-  db.set(`users.${email}`, { ...user, firstSeen: existing?.firstSeen || now, lastSeen: now }).write();
-  return done(null, user);
-}));
+if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
+  passport.use(new GoogleStrategy({
+    clientID: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET,
+    callbackURL: `${BASE_URL}/auth/google/callback`
+  }, (at, rt, profile, done) => {
+    const email = profile.emails[0].value.toLowerCase();
+    const user = { id: profile.id, email, name: profile.displayName, avatar: profile.photos[0]?.value || '' };
+    const now = new Date().toISOString();
+    const existing = db.get(`users.${email}`).value();
+    db.set(`users.${email}`, { ...user, firstSeen: existing?.firstSeen || now, lastSeen: now }).write();
+    return done(null, user);
+  }));
+}
 passport.serializeUser((u, d) => d(null, u));
 passport.deserializeUser((u, d) => d(null, u));
 
